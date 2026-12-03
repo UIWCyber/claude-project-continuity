@@ -9,16 +9,31 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python3 -m unittest discover -s tests -v
-      - name: Install script works into a scratch folder
+      - run: python -m unittest discover -s tests -v
+      - name: install.sh works into a scratch folder
+        if: runner.os != 'Windows'
         run: |
           CLAUDE_SKILLS_DIR="$RUNNER_TEMP/skills" ./install.sh
           test -L "$RUNNER_TEMP/skills/handoff"
           test -f "$RUNNER_TEMP/skills/project-init/SKILL.md"
+      - name: install.ps1 works into a scratch folder, copy and junction
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:CLAUDE_SKILLS_DIR = Join-Path $env:RUNNER_TEMP 'skills'
+          New-Item -ItemType Directory -Force -Path (Join-Path $env:CLAUDE_SKILLS_DIR 'handoff') | Out-Null
+          powershell -ExecutionPolicy Bypass -File .\install.ps1
+          if (-not (Test-Path (Join-Path $env:CLAUDE_SKILLS_DIR 'project-init\SKILL.md'))) { throw 'copy failed' }
+          if (-not (Get-ChildItem (Join-Path $env:RUNNER_TEMP 'skills-backup'))) { throw 'no backup made' }
+          Remove-Item -Recurse -Force $env:CLAUDE_SKILLS_DIR
+          powershell -ExecutionPolicy Bypass -File .\install.ps1 -Link
+          $item = Get-Item (Join-Path $env:CLAUDE_SKILLS_DIR 'handoff')
+          if (-not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'not a junction' }
+          if (-not (Test-Path (Join-Path $env:CLAUDE_SKILLS_DIR 'handoff\SKILL.md'))) { throw 'junction broken' }

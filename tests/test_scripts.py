@@ -7,6 +7,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folders
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "skills" / "project-init" / "scripts"))
+
+from link_memory import is_link  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 LINK = ROOT / "skills" / "project-init" / "scripts" / "link_memory.py"
 GATHER = ROOT / "skills" / "handoff" / "scripts" / "gather_state.py"
@@ -23,7 +28,7 @@ class LinkMemoryTest(unittest.TestCase):
         self.home = base / "home"
         self.project = base / "proj"
         (self.project / "sub").mkdir(parents=True)
-        self.env = dict(os.environ, HOME=str(self.home))
+        self.env = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -39,7 +44,7 @@ class LinkMemoryTest(unittest.TestCase):
         r = self.run_link()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         for folder in (self.project, self.project / "sub"):
-            self.assertTrue(self.auto(folder).is_symlink())
+            self.assertTrue(is_link(self.auto(folder)))
             self.assertEqual(self.auto(folder).resolve(), (self.project / "memory").resolve())
         self.assertTrue((self.project / "memory" / "MEMORY.md").exists())
 

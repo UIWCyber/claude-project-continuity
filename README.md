@@ -64,12 +64,35 @@ cd claude-project-continuity
 ```
 
 If `~/.claude/skills/handoff` or `~/.claude/skills/project-init` already exists, the installer
-renames it to `<name>.bak-<timestamp>` first. It never deletes anything.
+moves it to `~/.claude/skills-backup/<name>-<timestamp>` first. The backup is kept outside the
+skills folder, so Claude does not load it as a second skill. The installer never deletes anything.
 
 ### Windows
 
-Copy `skills\handoff` and `skills\project-init` into `%USERPROFILE%\.claude\skills\`. The skills
-call `python3`; if your Python is installed as `python`, Claude will use that instead.
+You need [Claude Code](https://claude.com/claude-code) installed on Windows and Python 3
+from [python.org](https://www.python.org/downloads/windows/). Tick "Add python.exe to PATH" in the
+Python installer.
+
+In PowerShell:
+
+```powershell
+git clone https://github.com/UIWCyber/claude-project-continuity.git
+cd claude-project-continuity
+powershell -ExecutionPolicy Bypass -File .\install.ps1          # copies the skills
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Link    # or links them, so `git pull` updates them
+```
+
+- **No git?** On the repository page choose **Code**, then **Download ZIP**. Extract it, open
+  PowerShell in the extracted folder, and run the same `install.ps1` line.
+- **`-ExecutionPolicy Bypass`** applies to that one command only. It does not change your system's
+  policy.
+- **`-Link`** makes directory junctions, which need no administrator rights or Developer Mode.
+- **The skills go into `%USERPROFILE%\.claude\skills\`.** Any existing copy moves to
+  `%USERPROFILE%\.claude\skills-backup\` first.
+- **Python name:** the skills call `python3`. If Windows answers with the Microsoft Store, or
+  says the command is not found, Claude uses `python` or `py -3` instead.
+- **Memory links:** on Windows, the memory link that `/project-init` makes is also a directory
+  junction.
 
 ### Then: tell every session about the convention
 
@@ -116,7 +139,8 @@ rather than what the session remembers.
 Claude Code keeps each folder's auto-memory in `~/.claude/projects/<slug>/memory`. `<slug>` is the
 folder's absolute path, with every character other than letters, digits and `-` replaced by `-`.
 `/project-init` runs `skills/project-init/scripts/link_memory.py`, which replaces that folder with
-a symlink to the project's `memory/`. Claude Code and anything else reading the project folder
+a link to the project's `memory/`: a symlink on macOS and Linux, a directory junction on
+Windows. Claude Code and anything else reading the project folder
 then share one copy.
 
 - Pass `--also <subfolder>` for each sub-folder where you also start sessions, such as each

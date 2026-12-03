@@ -5,8 +5,10 @@ Usage: link_memory.py <project-dir> [--also <subdir> ...] [--dry-run]
 
 Claude Code keeps auto-memory in ~/.claude/projects/<slug>/memory, where <slug> is the
 folder's absolute path with every character outside [A-Za-z0-9-] replaced by "-". This script
-replaces that folder with a symlink to <project-dir>/memory, so Claude Code and anything that
-reads the project folder (such as Cowork) share one memory.
+replaces that folder with a link to <project-dir>/memory, so Claude Code and anything that
+reads the project folder (such as Cowork) share one memory. On macOS and Linux the link is a
+symlink. On Windows it is a directory junction, which needs no administrator rights or
+Developer Mode.
 
 Nothing is deleted. Notes already in the auto-memory folder are copied into the project's
 memory/, index lines are merged into memory/MEMORY.md, and the old folder is renamed to
@@ -15,6 +17,7 @@ copied as <name>.from-auto.md and reported, for a person to resolve.
 """
 import argparse
 import filecmp
+import stat
 import os
 import re
 import shutil
@@ -23,6 +26,26 @@ import time
 from pathlib import Path
 
 INDEX_HEADER = "# Memory index\n\nOne line per note: `- [Title](file.md) - hook`. The notes are the files beside this one.\n\n"
+
+
+def is_link(p):
+    """True for a symlink, or for a Windows directory junction."""
+    if p.is_symlink():
+        return True
+    if os.name == "nt" and p.exists():
+        if hasattr(os.path, "isjunction"):  # Python 3.12+
+            return os.path.isjunction(p)
+        attrs = getattr(os.lstat(p), "st_file_attributes", 0)
+        return bool(attrs & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+    return False
+
+
+def make_link(link_path, target):
+    if os.name == "nt":
+        import _winapi  # CPython's own junction call; needs no special rights
+        _winapi.CreateJunction(str(target), str(link_path))
+    else:
+        link_path.symlink_to(target)
 
 
 def slug(path):
@@ -59,11 +82,11 @@ def merge_index(src, dst, dry):
 def link(work_dir, mem, dry):
     auto = Path.home() / ".claude" / "projects" / slug(work_dir) / "memory"
     conflicts = []
-    if auto.is_symlink():
+    if is_link(auto):
         if auto.resolve() == mem.resolve():
             print(f"ok: {auto} already points to {mem}")
             return conflicts
-        print(f"STOP: {auto} is a symlink to {auto.resolve()}, not {mem}. Resolve it by hand.")
+        print(f"STOP: {auto} links to {auto.resolve()}, not {mem}. Resolve it by hand.")
         return None
     if auto.exists():
         files = [f for f in auto.iterdir() if f.name != ".DS_Store"]
@@ -92,7 +115,7 @@ def link(work_dir, mem, dry):
     say(dry, f"link {auto} -> {mem}")
     if not dry:
         auto.parent.mkdir(parents=True, exist_ok=True)
-        auto.symlink_to(mem)
+        make_link(auto, mem.resolve())
     return conflicts
 
 
