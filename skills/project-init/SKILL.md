@@ -49,6 +49,8 @@ This skill turns a folder and the user's description into a project that the `ha
 
 ## Rules
 
+- **Windows:** the commands above say `python3`. If that is not found, or it opens the Microsoft Store, use `python` or `py -3`. `~` means `%USERPROFILE%`.
+
 - Never overwrite an existing file. In adopt mode, show the user the plan first: which file plays which role, and what will be created.
 - Write the files in the user's style, as stated in their global CLAUDE.md, the project's CLAUDE.md and memory. Use absolute dates and short sentences.
 - Never put a secret, token or password in any of these files. Name where it lives instead, for example "set as the `API_TOKEN` repository secret".

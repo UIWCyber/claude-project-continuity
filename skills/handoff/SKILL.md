@@ -88,6 +88,8 @@ Where each fact goes:
 
 ## Rules
 
+- **Windows:** the commands above say `python3`. If that is not found, or it opens the Microsoft Store, use `python` or `py -3`. `~` means `%USERPROFILE%`.
+
 - **Facts only.** Write what you checked. Mark a guess as a guess. Never claim something is done, merged or passing unless you verified it.
 - **Absolute dates.** Convert "yesterday" and "Thursday" to dates.
 - **Do not copy the repository into the notes.** Git history, code and existing docs are the record. Point to them.

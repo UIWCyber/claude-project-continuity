@@ -13,6 +13,9 @@ fi
 
 src="$(cd "$(dirname "$0")" && pwd)/skills"
 dest="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}"
+# Backups go beside the skills folder, not inside it: Claude would load a copy inside it as a
+# second skill.
+backups="$(dirname "$dest")/skills-backup"
 mkdir -p "$dest"
 
 for name in handoff project-init; do
@@ -20,7 +23,8 @@ for name in handoff project-init; do
   if [[ -L "$target" ]]; then
     rm "$target"                       # an old symlink: replace it
   elif [[ -e "$target" ]]; then
-    backup="$target.bak-$(date +%Y%m%d-%H%M%S)"
+    mkdir -p "$backups"
+    backup="$backups/$name-$(date +%Y%m%d-%H%M%S)"
     mv "$target" "$backup"
     echo "kept your existing $name as $backup"
   fi
