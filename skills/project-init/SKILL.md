@@ -1,6 +1,6 @@
 ---
 name: project-init
-description: Set up a project folder with the continuity files (CLAUDE.md, HANDOFF.md, PLAN.md, DECISIONS.md, LOG.md, memory/) so every later session can pick up where the last one stopped. Use when the user creates a new folder or project and describes what they want to do ("initialize this directory", "set up this project", "/project-init"), and with the argument "adopt" to bring an existing project onto the convention without overwriting anything.
+description: Set up a project folder with the continuity files (CLAUDE.md, HANDOFF.md, PLAN.md, DECISIONS.md, LOG.md, STRUCTURE.md, memory/) so every later session can pick up where the last one stopped. Use when the user creates a new folder or project and describes what they want to do ("initialize this directory", "set up this project", "/project-init"), and with the argument "adopt" to bring an existing project onto the convention without overwriting anything.
 ---
 
 # Project init
@@ -20,19 +20,31 @@ This skill turns a folder and the user's description into a project that the `ha
    - the goal and what "done" looks like;
    - the deliverables;
    - the constraints, deadlines and people involved;
+   - the kinds of files it will hold, when the description does not show it;
    - the tools and accounts it uses (for example, which GitHub account);
    - whether it will be a git repository.
 
    Read any files already in the folder first. They often answer these questions.
 
-3. **Decide the file set.** The core set is always CLAUDE.md, HANDOFF.md, PLAN.md, DECISIONS.md, LOG.md and memory/. Add `SPEC.md` only when the project builds a product with defined behavior. Add `WORKFLOW.md` only when the project is a repeatable pipeline (a grading run, a proposal pipeline, a monthly report). In adopt mode, map each existing file to its role. For example, `TODO.md` plays PLAN's role, and the notes in a root `MEMORY.md` move into `memory/` (step 5). Create only the roles that have no file yet.
+3. **Decide the file set.** The core set is always CLAUDE.md, HANDOFF.md, PLAN.md, DECISIONS.md, LOG.md, STRUCTURE.md and memory/. Add `SPEC.md` only when the project builds a product with defined behavior. Add `WORKFLOW.md` only when the project is a repeatable pipeline (a grading run, a proposal pipeline, a monthly report). In adopt mode, map each existing file to its role. For example, `TODO.md` plays PLAN's role, and the notes in a root `MEMORY.md` move into `memory/` (step 5). Create only the roles that have no file yet.
 
 4. **Write the files** from `~/.claude/skills/project-init/templates/`, filled with real content from step 2. Leave no `{{placeholder}}` behind.
-   - **CLAUDE.md:** purpose, layout, rules, the "Continuity files" table naming the actual files (including any adopted ones), and the line `@HANDOFF.md`. In the layout, describe versioned folders by rule ("the highest `vN/` is the latest draft"), because a named version goes out of date. In adopt mode with an existing CLAUDE.md, add only the "Continuity files" section and the `@HANDOFF.md` line, after showing the user the addition.
+   - **CLAUDE.md:** purpose, a pointer to STRUCTURE.md, rules, the "Continuity files" table naming the actual files (including any adopted ones), and the line `@HANDOFF.md`. In adopt mode with an existing CLAUDE.md, add only the "Continuity files" section and the `@HANDOFF.md` line, after showing the user the addition.
    - **PLAN.md:** the goal, milestones and first tasks drawn from the description.
    - **DECISIONS.md:** D-001 records the choices made at setup, with their reasons.
    - **HANDOFF.md:** the state right after setup, and the first next steps.
    - **LOG.md:** the setup session as its first entry.
+   - **STRUCTURE.md:** what each folder holds, and where a new file goes.
+     - In a new project, propose the few folders the work needs now, and create them once the user agrees. Use plain names that say what is inside. Do not create folders for work that may never come.
+     - In adopt mode, describe the folders as they are. Suggest a better arrangement if you see one, but move nothing without the user's yes.
+     - Draw the tree with the command below, then replace each `TODO: describe` with one short line. Look inside a folder before you describe it.
+     - Fill "Where a new file goes" with one row for each kind of file the project handles. Describe versions by rule ("the highest `vN/` is the latest draft"), because a named version goes out of date.
+     - End the description with `[not expanded]` when the names inside are private or too many to list, for example one folder per student. Then run the command again.
+     - If an existing CLAUDE.md has a layout table, offer to move its rows here and leave a pointer, so there is one list to maintain.
+
+     ```bash
+     python3 ~/.claude/skills/handoff/scripts/structure.py <project-dir> --write
+     ```
    - **memory/MEMORY.md:** the index, holding only facts that will last.
 
 5. **Link Claude Code's memory to the project.** This makes the auto-memory for the folder and the project's `memory/` the same place, so Claude Code and Cowork share it:

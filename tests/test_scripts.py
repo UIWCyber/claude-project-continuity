@@ -1,4 +1,4 @@
-"""Tests for the two helper scripts. Each test works in a temporary folder and a temporary HOME."""
+"""Tests for the helper scripts. Each test works in a temporary folder and a temporary HOME."""
 import os
 import re
 import subprocess
@@ -14,6 +14,7 @@ from link_memory import is_link  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LINK = ROOT / "skills" / "project-init" / "scripts" / "link_memory.py"
+STRUCTURE = ROOT / "skills" / "handoff" / "scripts" / "structure.py"
 GATHER = ROOT / "skills" / "handoff" / "scripts" / "gather_state.py"
 
 
@@ -119,6 +120,68 @@ class GatherStateTest(unittest.TestCase):
             self.assertNotIn("b.txt  ", r.stdout.split("outside git")[-1])
 
 
+class StructureTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "proj"
+        for d in ("drafts/v1/deep", "students/Ann", "repo/.git", "repo/src", "node_modules/x", ".hidden"):
+            (self.root / d).mkdir(parents=True)
+        self.doc = self.root / "STRUCTURE.md"
+        template = ROOT / "skills" / "project-init" / "templates" / "STRUCTURE.md"
+        self.doc.write_text(template.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_it(self, *extra):
+        return subprocess.run([sys.executable, str(STRUCTURE), str(self.root), *extra],
+                              capture_output=True, text=True, encoding="utf-8")
+
+    def text(self):
+        return self.doc.read_text(encoding="utf-8")
+
+    def describe(self, folder, words):
+        self.doc.write_text(re.sub(rf"({folder}/ +# ).*", rf"\g<1>{words}", self.text()), encoding="utf-8")
+
+    def test_draws_the_tree_and_leaves_out_what_it_should(self):
+        r = self.run_it("--write")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for shown in ("drafts/", "v1/", "students/", "repo/"):
+            self.assertIn(f"── {shown}", self.text())
+        for hidden in ("deep/", "src/", "node_modules/", ".hidden/"):
+            self.assertNotIn(f"── {hidden}", self.text())
+        self.assertIn("## Where a new file goes", self.text())
+
+    def test_check_only_reports(self):
+        before = self.text()
+        r = self.run_it()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("new, needs a description: drafts/", r.stdout)
+        self.assertEqual(self.text(), before)
+
+    def test_descriptions_survive_and_changes_are_reported(self):
+        self.run_it("--write")
+        for d in ("drafts", "v1", "students", "Ann", "repo"):
+            self.describe(d, f"About {d}")
+        self.assertEqual(self.run_it().returncode, 0, self.run_it().stdout)
+        (self.root / "repo").rename(self.root / "code")
+        r = self.run_it("--write")
+        self.assertIn("gone from disk: repo/  # About repo", r.stdout)
+        self.assertRegex(self.text(), r"code/ +# TODO: describe")
+        self.assertRegex(self.text(), r"v1/ +# About v1")
+
+    def test_closed_folder_hides_what_is_inside(self):
+        self.run_it("--write")
+        self.describe("students", "One folder per student [not expanded]")
+        self.run_it("--write")
+        self.assertNotIn("Ann", self.text())
+
+    def test_depth_is_remembered(self):
+        self.run_it("--write", "--depth", "3")
+        self.run_it("--write")
+        self.assertIn("── deep/", self.text())
+
+
 class SkillFilesTest(unittest.TestCase):
     def test_skills_have_frontmatter(self):
         for name in ("handoff", "project-init"):
@@ -128,7 +191,7 @@ class SkillFilesTest(unittest.TestCase):
 
     def test_templates_exist(self):
         t = ROOT / "skills" / "project-init" / "templates"
-        for f in ("CLAUDE.md", "HANDOFF.md", "PLAN.md", "DECISIONS.md", "LOG.md", "MEMORY.md",
+        for f in ("CLAUDE.md", "HANDOFF.md", "PLAN.md", "DECISIONS.md", "LOG.md", "MEMORY.md", "STRUCTURE.md",
                   "SPEC.md", "WORKFLOW.md"):
             self.assertTrue((t / f).is_file(), f)
         self.assertIn("@HANDOFF.md", (t / "CLAUDE.md").read_text())
