@@ -20,11 +20,12 @@ each with one job and one write rule.
 
 | File | Holds | Write rule |
 | --- | --- | --- |
-| `CLAUDE.md` | Purpose, layout, rules, and a "Continuity files" map | Contains `@HANDOFF.md`, so the handoff loads automatically every session |
+| `CLAUDE.md` | Purpose, rules, and a "Continuity files" map | Contains `@HANDOFF.md`, so the handoff loads automatically every session |
 | `HANDOFF.md` | Where things stand now, what is in flight, next steps, what waits on the user | **Rewritten** at every handoff. Under 80 lines. |
 | `PLAN.md` | Goal, milestones, task checklist | Tick tasks as they land, with the date |
 | `DECISIONS.md` | Decisions **and** rejected approaches, each with its reason | Append only, numbered D-001, D-002 and so on. Supersede an entry; never rewrite it. |
 | `LOG.md` | One short entry per session | Append only, newest first |
+| `STRUCTURE.md` | The folder tree, what each folder holds, and where a new file goes | The tree is drawn from the disk by a script; you write the descriptions. Checked at every handoff. |
 | `memory/` | Durable facts, preferences, corrections | One fact per file, indexed in `memory/MEMORY.md` |
 | `SPEC.md` (optional) | Required behavior, when the project builds a product | Edited in place |
 | `WORKFLOW.md` (optional) | A repeatable pipeline: inputs, steps, checks | Edited in place |
@@ -34,6 +35,7 @@ Each fact goes to one place:
 - true only until the next session: `HANDOFF.md`;
 - a task: `PLAN.md`;
 - a choice, or something that did not work: `DECISIONS.md`;
+- where files belong: `STRUCTURE.md`;
 - still true in months, and not readable from the code or git: `memory/`.
 
 Some files you may know from elsewhere are folded in on purpose:
@@ -48,7 +50,7 @@ keeps it, and `/project-init adopt` records it as the file that plays PLAN's rol
 ## Requirements
 
 - [Claude Code](https://claude.com/claude-code)
-- Python 3.8 or later. The two helper scripts use only the standard library.
+- Python 3.8 or later. The three helper scripts use only the standard library.
 - Optional: `git`, and the [GitHub CLI](https://cli.github.com/) (`gh`). With them, the handoff also
   reports branches, unpushed commits and open pull requests.
 
@@ -127,12 +129,25 @@ which role, and what it will add, before it writes anything. It never overwrites
 
 | Command | What it does |
 | --- | --- |
-| `/handoff checkpoint` | Records new decisions and memory, updates `PLAN.md`, rewrites `HANDOFF.md`, then checks the result, including the layout in `CLAUDE.md`. One-line report. |
+| `/handoff checkpoint` | Records new decisions and memory, updates `PLAN.md`, rewrites `HANDOFF.md`, then checks the result, including the folders in `STRUCTURE.md`. One-line report. |
 | `/handoff` | Everything above, plus a `LOG.md` entry. Archives old entries once files grow. Reports each file touched. |
 
 Before it writes, the handoff runs `skills/handoff/scripts/gather_state.py`. That way it records
 the real state of every git repository in the project, and the files changed in the last day,
 rather than what the session remembers.
+
+## Folder structure
+
+`STRUCTURE.md` answers two questions: what is in this folder, and where does this file go?
+
+- `skills/handoff/scripts/structure.py <project>` compares the tree with the disk. It reports new
+  folders, folders that are gone, and folders with no description.
+- `--write` redraws the tree and keeps your descriptions. It changes nothing else in the file, and
+  it never moves or deletes a folder.
+- `--depth N` sets how many levels to show. The default is 2.
+- End a description with `[not expanded]` to hide the folders inside it. Use this for private names.
+
+An existing project gets the file from `/project-init adopt`.
 
 ## Shared memory
 

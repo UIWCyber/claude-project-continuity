@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Save a project's state into its continuity files (HANDOFF.md, PLAN.md, DECISIONS.md, LOG.md, memory/) so a fresh session or a teammate can continue cold. Use for "/handoff", "handoff", "hand off", "wrap up the session", "save where we are", "record this in the MD files", and with the argument "checkpoint" for a quick save in the middle of a session ("checkpoint", "save progress"). Also use before the context runs low, before a long or risky operation, or when the user ends a session.
+description: Save a project's state into its continuity files (HANDOFF.md, PLAN.md, DECISIONS.md, LOG.md, STRUCTURE.md, memory/) so a fresh session or a teammate can continue cold. Use for "/handoff", "handoff", "hand off", "wrap up the session", "save where we are", "record this in the MD files", and with the argument "checkpoint" for a quick save in the middle of a session ("checkpoint", "save progress"). Also use before the context runs low, before a long or risky operation, or when the user ends a session.
 ---
 
 # Handoff
@@ -18,11 +18,12 @@ Each project keeps its state in these files. The project's own `CLAUDE.md` holds
 
 | File | Holds | Write rule |
 | --- | --- | --- |
-| `CLAUDE.md` | Purpose, layout, rules, the file map, and `@HANDOFF.md` so the handoff loads every session | Change only when rules or layout change. Step 9 checks the layout. |
+| `CLAUDE.md` | Purpose, rules, the file map, and `@HANDOFF.md` so the handoff loads every session | Change only when the rules or the map change |
 | `HANDOFF.md` | Where things stand **now**, what is in flight, the next steps, what waits on the user | **Rewritten** at every handoff, not appended. Under 80 lines. |
 | `PLAN.md` | Goal, milestones, the task checklist | Tick tasks as they land. Add new tasks under the right milestone. |
 | `DECISIONS.md` | Decisions **and** rejected approaches or dead ends, each with its reason | Append only. Number entries D-001, D-002 and so on. To change one, add a new entry that supersedes it. |
 | `LOG.md` | One short entry per session | Append only, newest first |
+| `STRUCTURE.md` | The folder tree, what each folder holds, and where a new file goes | Update it when a folder is added, moved or renamed. Step 9 checks it. |
 | `memory/` | Durable facts: user preferences, corrections, references, project facts that outlive the current task | One fact per file, with an index line in `memory/MEMORY.md` |
 | `SPEC.md` (optional) | What the product must do, when there is a product | Edit in place. Log big changes in DECISIONS. |
 | `WORKFLOW.md` (optional) | A repeatable pipeline: inputs, steps, commands, checks | Edit in place |
@@ -35,6 +36,7 @@ Where each fact goes:
 - Is it a task? It goes in PLAN.
 - Is it a choice, or a thing that did not work? It goes in DECISIONS.
 - Will it still be true in months, and is it not readable from the files or git? It goes in memory.
+- Is it about where files belong? It goes in STRUCTURE.
 - Is it already in the code, git history or another file? Point to it; do not copy it.
 
 ## Procedure
@@ -79,7 +81,13 @@ Where each fact goes:
 
 9. **Check before reporting.**
    - Every path you wrote exists.
-   - The layout in the project's `CLAUDE.md` still matches the folders. Compare it with what this session added, moved or renamed, above all any line that names a "latest" or "current" version. Correct a line that is out of date, and leave the rest of the file alone.
+   - `STRUCTURE.md` matches the folders. Run the command below. If it reports a difference, run it again with `--write`, then replace each `TODO: describe` with one line. For a renamed folder, reuse the old description that the script prints. If this session saved a new kind of file, add its row to "Where a new file goes".
+
+     ```bash
+     python3 ~/.claude/skills/handoff/scripts/structure.py <project-root>
+     ```
+   - Files this session created are in the folders that `STRUCTURE.md` gives for them. List any that are not, and ask before you move them.
+   - If the project has no `STRUCTURE.md`, compare the layout in its `CLAUDE.md` with what this session added, moved or renamed. Correct a line that is out of date, and suggest `/project-init adopt` to add the file.
    - No secret, token, password or launch URL appears in any file.
    - Private personal data appears only where the project allows it.
    - Dates are absolute (2026-12-02, not "today").
@@ -101,4 +109,5 @@ Where each fact goes:
 
 - When the user makes a decision, or an approach fails, add it to DECISIONS.md at that moment.
 - When the user corrects you or states a preference, save it to memory at that moment.
+- Before you create, move or rename a file or folder, read STRUCTURE.md. When you add a folder, describe it there at that moment.
 - After a milestone, before a long or risky operation, and when the context is getting long, run a checkpoint.

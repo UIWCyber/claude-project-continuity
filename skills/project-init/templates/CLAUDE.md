@@ -4,11 +4,10 @@
 
 @HANDOFF.md
 
-## Layout
+## Structure
 
-| Path | What |
-| --- | --- |
-| {{path}} | {{what it holds; for versions, the rule that finds the latest, not its number}} |
+`STRUCTURE.md` shows every folder, what it holds, and where a new file goes. Read it before you
+create, move or rename a file or folder.
 
 ## Rules
 
@@ -25,4 +24,5 @@ This project follows the continuity convention in `~/.claude/skills/handoff/SKIL
 | `PLAN.md` | Goal, milestones and the task checklist | Tick tasks as they land, with the date |
 | `DECISIONS.md` | Decisions and rejected approaches, each with its reason | Append only. Supersede an entry; never rewrite it. |
 | `LOG.md` | One short entry per session | Append only, newest first |
+| `STRUCTURE.md` | The folders, what each one holds, and where a new file goes | Updated when a folder is added, moved or renamed. Checked at every handoff. |
 | `memory/` | Durable facts, preferences and corrections | One fact per file, indexed in `memory/MEMORY.md` |
