@@ -19,6 +19,8 @@ from pathlib import Path
 SKIP = {".git", "node_modules", ".venv", "venv", "__pycache__", "archive",
         ".next", "dist", "build", ".cache"}
 
+MAX_FILES = 40  # recent files to list before summarizing the rest
+
 
 def run(cmd, cwd, timeout=20):
     try:
@@ -96,8 +98,11 @@ def recent_files(root, repos, hours):
             except OSError:
                 pass
     hits.sort(reverse=True)
-    return [f"- {time.strftime('%Y-%m-%d %H:%M', time.localtime(t))}  {os.path.relpath(p, root)}"
-            for t, p in hits[:40]]
+    out = [f"- {time.strftime('%Y-%m-%d %H:%M', time.localtime(t))}  {os.path.relpath(p, root)}"
+           for t, p in hits[:MAX_FILES]]
+    if len(hits) > MAX_FILES:
+        out.append(f"- ... {len(hits) - MAX_FILES} older files not shown")
+    return out
 
 
 def main():

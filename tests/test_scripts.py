@@ -78,8 +78,27 @@ class LinkMemoryTest(unittest.TestCase):
         self.assertFalse((self.project / "memory").exists())
         self.assertFalse(self.auto(self.project).exists())
 
+    def test_root_memory_file_is_reported_and_left_alone(self):
+        self.assertNotIn("NOTE:", self.run_link("--dry-run").stdout)
+        root_file = self.project / "MEMORY.md"
+        root_file.write_text("- a fact\n")
+        r = self.run_link()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("NOTE:", r.stdout)
+        self.assertEqual(root_file.read_text(), "- a fact\n")
+
 
 class GatherStateTest(unittest.TestCase):
+    def test_says_how_many_recent_files_were_left_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for i in range(40):
+                (Path(tmp) / f"f{i}.txt").write_text("x")
+            cmd = [sys.executable, str(GATHER), tmp]
+            self.assertNotIn("not shown", subprocess.run(cmd, capture_output=True, text=True).stdout)
+            for i in range(40, 43):
+                (Path(tmp) / f"f{i}.txt").write_text("x")
+            self.assertIn("3 older files not shown", subprocess.run(cmd, capture_output=True, text=True).stdout)
+
     def test_reports_uncommitted_file_and_recent_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

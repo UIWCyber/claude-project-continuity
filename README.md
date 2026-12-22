@@ -127,8 +127,8 @@ which role, and what it will add, before it writes anything. It never overwrites
 
 | Command | What it does |
 | --- | --- |
-| `/handoff checkpoint` | Records new decisions and memory, then rewrites `HANDOFF.md`. One-line report. |
-| `/handoff` | Everything above, plus `PLAN.md` and a `LOG.md` entry. Archives old entries once files grow. Reports each file touched. |
+| `/handoff checkpoint` | Records new decisions and memory, updates `PLAN.md`, rewrites `HANDOFF.md`, then checks the result, including the layout in `CLAUDE.md`. One-line report. |
+| `/handoff` | Everything above, plus a `LOG.md` entry. Archives old entries once files grow. Reports each file touched. |
 
 Before it writes, the handoff runs `skills/handoff/scripts/gather_state.py`. That way it records
 the real state of every git repository in the project, and the files changed in the last day,
@@ -150,6 +150,7 @@ then share one copy.
 - Index lines are merged into `memory/MEMORY.md`.
 - When the same file name exists on both sides with different content, the incoming copy is kept
   as `<name>.from-auto.md` for you to resolve.
+- A `MEMORY.md` in the project's root is reported, not merged. `/project-init adopt` moves its notes.
 - The old folder is renamed to `memory.pre-link-<timestamp>`. Nothing is deleted.
 
 ## Privacy
