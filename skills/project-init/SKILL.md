@@ -25,10 +25,10 @@ This skill turns a folder and the user's description into a project that the `ha
 
    Read any files already in the folder first. They often answer these questions.
 
-3. **Decide the file set.** The core set is always CLAUDE.md, HANDOFF.md, PLAN.md, DECISIONS.md, LOG.md and memory/. Add `SPEC.md` only when the project builds a product with defined behavior. Add `WORKFLOW.md` only when the project is a repeatable pipeline (a grading run, a proposal pipeline, a monthly report). In adopt mode, map each existing file to its role. For example, `TODO.md` plays PLAN's role, and a root `MEMORY.md` becomes the memory index. Create only the roles that have no file yet.
+3. **Decide the file set.** The core set is always CLAUDE.md, HANDOFF.md, PLAN.md, DECISIONS.md, LOG.md and memory/. Add `SPEC.md` only when the project builds a product with defined behavior. Add `WORKFLOW.md` only when the project is a repeatable pipeline (a grading run, a proposal pipeline, a monthly report). In adopt mode, map each existing file to its role. For example, `TODO.md` plays PLAN's role, and the notes in a root `MEMORY.md` move into `memory/` (step 5). Create only the roles that have no file yet.
 
 4. **Write the files** from `~/.claude/skills/project-init/templates/`, filled with real content from step 2. Leave no `{{placeholder}}` behind.
-   - **CLAUDE.md:** purpose, layout, rules, the "Continuity files" table naming the actual files (including any adopted ones), and the line `@HANDOFF.md`. In adopt mode with an existing CLAUDE.md, add only the "Continuity files" section and the `@HANDOFF.md` line, after showing the user the addition.
+   - **CLAUDE.md:** purpose, layout, rules, the "Continuity files" table naming the actual files (including any adopted ones), and the line `@HANDOFF.md`. In the layout, describe versioned folders by rule ("the highest `vN/` is the latest draft"), because a named version goes out of date. In adopt mode with an existing CLAUDE.md, add only the "Continuity files" section and the `@HANDOFF.md` line, after showing the user the addition.
    - **PLAN.md:** the goal, milestones and first tasks drawn from the description.
    - **DECISIONS.md:** D-001 records the choices made at setup, with their reasons.
    - **HANDOFF.md:** the state right after setup, and the first next steps.
@@ -42,6 +42,8 @@ This skill turns a folder and the user's description into a project that the `ha
    ```
 
    Pass `--also` for each sub-folder where sessions will also be started, for example each repository inside a multi-repo folder. Run with `--dry-run` first in adopt mode. The script never deletes anything. If the auto-memory folder already holds notes, the script copies them into `memory/`, renames the old folder to `memory.pre-link-<timestamp>`, and reports any name clash for you to resolve.
+
+   **A root `MEMORY.md`:** Claude Code reads only `memory/MEMORY.md`, so the script reports a root file and leaves it alone. Copy each lasting fact in it to its own note in `memory/`, with an index line in `memory/MEMORY.md`. Then ask the user before you replace the root file with a one-line pointer to `memory/MEMORY.md`. Do not keep two indexes.
 
 6. **git.** Run `git init` only when the user wants a repository. Ask before adding the continuity files to `.gitignore`, or before committing them. In a repository that other people see, memory notes with private facts must stay out of commits.
 

@@ -10,7 +10,7 @@ Save the state of the current project into its continuity files. There are two m
 | Mode | When | Writes |
 | --- | --- | --- |
 | **full** (default, `/handoff`) | End of a session, or when the user asks for a handoff | All the steps below |
-| **checkpoint** (`/handoff checkpoint`) | Mid-session: after a milestone, before a long or risky step, when the context is getting long | Steps 1, 2, 3, 4 and 6 only. No LOG entry. One-line report. |
+| **checkpoint** (`/handoff checkpoint`) | Mid-session: after a milestone, before a long or risky step, when the context is getting long | Every step except 7 (LOG) and 8 (archive). One-line report. |
 
 ## The convention
 
@@ -18,7 +18,7 @@ Each project keeps its state in these files. The project's own `CLAUDE.md` holds
 
 | File | Holds | Write rule |
 | --- | --- | --- |
-| `CLAUDE.md` | Purpose, layout, rules, the file map, and `@HANDOFF.md` so the handoff loads every session | Change only when rules or layout change |
+| `CLAUDE.md` | Purpose, layout, rules, the file map, and `@HANDOFF.md` so the handoff loads every session | Change only when rules or layout change. Step 9 checks the layout. |
 | `HANDOFF.md` | Where things stand **now**, what is in flight, the next steps, what waits on the user | **Rewritten** at every handoff, not appended. Under 80 lines. |
 | `PLAN.md` | Goal, milestones, the task checklist | Tick tasks as they land. Add new tasks under the right milestone. |
 | `DECISIONS.md` | Decisions **and** rejected approaches or dead ends, each with its reason | Append only. Number entries D-001, D-002 and so on. To change one, add a new entry that supersedes it. |
@@ -39,7 +39,7 @@ Where each fact goes:
 
 ## Procedure
 
-1. **Find the project root and its map.** Walk up from the working directory to the nearest `CLAUDE.md` that has a "Continuity files" section. If there is none, use the nearest folder that holds any of the files above. If the project has no continuity files at all, run a checkpoint into new files from the templates, then suggest `/project-init adopt` to the user. Never create a second file for a role an existing file already plays. For example, `TODO.md` plays PLAN's role: update it, and do not add a PLAN.md beside it.
+1. **Find the project root and its map.** Walk up from the working directory to the nearest `CLAUDE.md` that has a "Continuity files" section. If there is none, use the nearest folder that holds any of the files above. If the project has no continuity files at all, create the files this mode writes from the templates, then suggest `/project-init adopt` to the user. Never create a second file for a role an existing file already plays. For example, `TODO.md` plays PLAN's role: update it, and do not add a PLAN.md beside it.
 
 2. **Collect facts, do not recall them.** Run:
 
@@ -47,7 +47,7 @@ Where each fact goes:
    python3 ~/.claude/skills/handoff/scripts/gather_state.py <project-root>
    ```
 
-   It prints each git repository's branch, uncommitted files, unpushed commits, stashes and open pull requests, plus the files changed in the last 24 hours. Add what only the conversation knows:
+   It prints each git repository's branch, uncommitted files, unpushed commits, stashes and open pull requests, plus the files outside git that changed in the last 24 hours. For a session that ran longer, add `--hours N`. Add what only the conversation knows:
    - what the user asked for, and what was done;
    - what failed, and why;
    - decisions the user made;
@@ -79,6 +79,7 @@ Where each fact goes:
 
 9. **Check before reporting.**
    - Every path you wrote exists.
+   - The layout in the project's `CLAUDE.md` still matches the folders. Compare it with what this session added, moved or renamed, above all any line that names a "latest" or "current" version. Correct a line that is out of date, and leave the rest of the file alone.
    - No secret, token, password or launch URL appears in any file.
    - Private personal data appears only where the project allows it.
    - Dates are absolute (2026-12-02, not "today").

@@ -131,6 +131,9 @@ def main():
         sys.exit(f"not a directory: {project}")
     mem = project / "memory"
     ensure_project_memory(mem, a.dry_run)
+    if (project / "MEMORY.md").is_file():
+        print(f"NOTE: {project / 'MEMORY.md'} is not the memory index and was not read. "
+              f"Move its notes into {mem}.")
     work_dirs = [project] + [Path(os.path.abspath(project / s)) for s in a.also]
     all_conflicts, failed = [], False
     for w in work_dirs:

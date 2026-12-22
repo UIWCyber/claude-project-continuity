@@ -8,7 +8,7 @@
 
 | Path | What |
 | --- | --- |
-| {{path}} | {{what it holds}} |
+| {{path}} | {{what it holds; for versions, the rule that finds the latest, not its number}} |
 
 ## Rules
 
